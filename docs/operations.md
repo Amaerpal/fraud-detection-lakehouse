@@ -1,0 +1,19 @@
+# Operations
+
+## Reprocessing a day
+
+Bronze is append-only. To replay a day, re-run `01_bronze_ingest` with the `run_date` widget set, then
+silver and gold. Silver uses `MERGE`, so no duplicates appear. Gold is rebuilt in full.
+
+## Failure modes
+
+| Symptom | Likely cause | Action |
+| ------- | ------------ | ------ |
+| `DataQualityError` on quarantine ratio | Upstream format change | Inspect `transactions_quarantine`, fix the feed, replay |
+| `DataQualityError` on duplicates | Key collision upstream | Check `_source_file` lineage in bronze |
+| Power BI shows stale data | Job failed or warehouse stopped | Check the job run, then refresh the dataset |
+
+## Monitoring
+
+- Job failure alerts to the on-call email group.
+- Track quarantine ratio and alert rate per day. A sudden shift in either deserves a look before it reaches a dashboard.

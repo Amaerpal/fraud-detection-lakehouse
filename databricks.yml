@@ -1,0 +1,21 @@
+# Databricks Asset Bundle: deploys the medallion workflow.
+bundle:
+  name: fraud-detection-lakehouse
+
+variables:
+  storage_account:
+    description: ADLS Gen2 account that holds the lakehouse container
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-REPLACE_ME.azuredatabricks.net
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-REPLACE_ME.azuredatabricks.net
+
+include:
+  - jobs/*.yml

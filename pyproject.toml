@@ -1,0 +1,24 @@
+[project]
+name = "fraud-detection-lakehouse"
+version = "0.1.0"
+description = "Medallion architecture fraud detection pipeline on Azure Databricks"
+requires-python = ">=3.10"
+dependencies = ["pyspark>=3.5,<4", "delta-spark>=3.1,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.4"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+src = ["src", "tests"]

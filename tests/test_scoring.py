@@ -1,0 +1,24 @@
+from datetime import datetime
+
+from fraud_pipeline.features import build_features
+from fraud_pipeline.scoring import add_risk_score
+
+
+def test_risk_score_bands(spark):
+    rows = [
+        ("calm", "c1", "u1", datetime(2026, 1, 1, 12, 0), 20.0, 28.61, 77.20, "POS"),
+        ("risky", "c2", "u2", datetime(2026, 1, 1, 2, 0), 5000.0, 28.61, 77.20, "ECOM"),
+        ("risky2", "c2", "u2", datetime(2026, 1, 1, 2, 20), 5000.0, 40.71, -74.00, "ECOM"),
+    ]
+    df = spark.createDataFrame(
+        rows,
+        "transaction_id string, card_id string, customer_id string, event_time timestamp, "
+        "amount double, latitude double, longitude double, channel string",
+    )
+    out = {r.transaction_id: r for r in add_risk_score(build_features(df)).collect()}
+    assert out["calm"].risk_band == "LOW"
+    assert out["risky"].rule_night_ecom == 1
+    assert out["risky"].rule_high_amount == 1
+    assert out["risky2"].is_alert == 1
+    assert out["risky2"].risk_band in ("HIGH", "CRITICAL")
+    assert out["risky2"].rule_impossible_travel == 1

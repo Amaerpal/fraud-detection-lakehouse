@@ -1,0 +1,33 @@
+Total Transactions = COUNTROWS ( fact_transactions )
+
+Total Amount = SUM ( fact_transactions[amount] )
+
+Alerts = CALCULATE ( COUNTROWS ( fact_transactions ), fact_transactions[is_alert] = 1 )
+
+Alert Rate = DIVIDE ( [Alerts], [Total Transactions] )
+
+Confirmed Fraud Count =
+CALCULATE ( COUNTROWS ( fact_transactions ), fact_transactions[is_confirmed_fraud] = 1 )
+
+Confirmed Fraud Amount =
+CALCULATE ( SUM ( fact_transactions[amount] ), fact_transactions[is_confirmed_fraud] = 1 )
+
+Fraud Rate = DIVIDE ( [Confirmed Fraud Count], [Total Transactions] )
+
+True Positives =
+CALCULATE (
+    COUNTROWS ( fact_transactions ),
+    fact_transactions[is_alert] = 1,
+    fact_transactions[is_confirmed_fraud] = 1
+)
+
+Alert Precision = DIVIDE ( [True Positives], [Alerts] )
+
+Alert Recall = DIVIDE ( [True Positives], [Confirmed Fraud Count] )
+
+Fraud Amount MoM % =
+VAR Current = [Confirmed Fraud Amount]
+VAR Previous = CALCULATE ( [Confirmed Fraud Amount], DATEADD ( dim_date[date], -1, MONTH ) )
+RETURN DIVIDE ( Current - Previous, Previous )
+
+Avg Risk Score = AVERAGE ( fact_transactions[risk_score] )

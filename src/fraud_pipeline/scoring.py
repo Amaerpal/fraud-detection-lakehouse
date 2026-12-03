@@ -40,8 +40,14 @@ def apply_rules(df: DataFrame) -> DataFrame:
     )
 
 
+def add_reason_codes(df: DataFrame) -> DataFrame:
+    """Array of the rule names that fired, so an analyst sees why a row scored."""
+    fired = [F.when(F.col(rule) == 1, F.lit(rule)) for rule in RULE_WEIGHTS]
+    return df.withColumn("reason_codes", F.filter(F.array(*fired), lambda x: x.isNotNull()))
+
+
 def add_risk_score(df: DataFrame) -> DataFrame:
-    scored = apply_rules(df)
+    scored = add_reason_codes(apply_rules(df))
     total = sum((F.col(rule) * weight for rule, weight in RULE_WEIGHTS.items()), F.lit(0))
     scored = scored.withColumn("risk_score", F.least(total, F.lit(100)))
     return scored.withColumn(

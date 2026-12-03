@@ -39,6 +39,8 @@ Risk is a transparent 0-100 score built from rules, so analysts can see why a tr
 | Implied travel speed above 900 km/h between consecutive transactions | 30 |
 | E-commerce transaction between 00:00 and 05:00 | 10 |
 
+Each scored row also carries a `reason_codes` array listing the rules that fired.
+
 Score >= 60 raises an alert. Bands: LOW, MEDIUM, HIGH, CRITICAL. Thresholds live in
 `src/fraud_pipeline/config.py`. A rules baseline also gives a benchmark to beat if an ML model is added later.
 

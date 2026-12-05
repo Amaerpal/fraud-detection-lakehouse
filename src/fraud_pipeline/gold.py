@@ -23,6 +23,7 @@ def build_fact_transactions(scored: DataFrame) -> DataFrame:
         "risk_score",
         "risk_band",
         "is_alert",
+        "reason_codes",
         F.col("is_fraud_label").alias("is_confirmed_fraud"),
     )
 

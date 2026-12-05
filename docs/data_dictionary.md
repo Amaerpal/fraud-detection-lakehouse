@@ -20,6 +20,7 @@
 | risk_score | int | 0 to 100 |
 | risk_band | string | LOW, MEDIUM, HIGH, CRITICAL |
 | is_alert | int | 1 when risk_score >= 60 |
+| reason_codes | array&lt;string&gt; | Names of the fraud rules that fired on the transaction |
 | is_confirmed_fraud | int | Label from the investigation outcome |
 
 ## silver.transactions_quarantine

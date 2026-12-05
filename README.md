@@ -1,5 +1,7 @@
 # Fraud Detection Lakehouse on Azure Databricks
 
+[![ci](https://github.com/Amaerpal/fraud-detection-lakehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/Amaerpal/fraud-detection-lakehouse/actions/workflows/ci.yml)
+
 An end-to-end data engineering project that ingests card transactions, scores them for fraud risk and
 serves a star schema to Power BI. It follows the **medallion architecture** (bronze, silver, gold) on
 **Azure Data Lake Storage Gen2**, **Databricks (Delta Lake)**, **PySpark** and **SQL**.

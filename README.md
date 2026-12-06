@@ -21,7 +21,7 @@ serves a star schema to Power BI. It follows the **medallion architecture** (bro
                                            quarantine      aggregates     Databricks SQL
 ```
 
-Details and design decisions are in [docs/architecture.md](docs/architecture.md).
+Details and design decisions are in [docs/architecture.md](docs/architecture.md), and the scoring rules are documented in [docs/rules.md](docs/rules.md).
 
 | Layer  | Tables | Purpose |
 | ------ | ------ | ------- |

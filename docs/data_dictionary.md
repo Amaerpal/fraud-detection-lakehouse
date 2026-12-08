@@ -28,3 +28,51 @@
 Same columns as silver plus `_failure_reason`: `missing_transaction_id`, `missing_card_id`,
 `invalid_event_time`, `invalid_amount`, `unsupported_currency`, `unsupported_channel`,
 `latitude_out_of_range`, `longitude_out_of_range`.
+
+## gold.dim_customer
+
+| Column | Type | Description |
+| ------ | ---- | ----------- |
+| customer_id | string | Unique customer key |
+| first_seen_at | timestamp | First transaction time (UTC) |
+| last_seen_at | timestamp | Most recent transaction time (UTC) |
+| card_count | long | Distinct cards used by the customer |
+| avg_amount | double | Average transaction amount |
+
+## gold.dim_merchant
+
+| Column | Type | Description |
+| ------ | ---- | ----------- |
+| merchant_id | string | Unique merchant key |
+| merchant_category | string | Merchant category, e.g. grocery or travel |
+| country_count | long | Distinct countries the merchant appears in |
+
+## gold.dim_date
+
+One row per calendar day covering the data range.
+
+| Column | Type | Description |
+| ------ | ---- | ----------- |
+| date_key | int | `yyyyMMdd` |
+| date | date | Calendar date |
+| year | int | Calendar year |
+| quarter | int | 1 to 4 |
+| month | int | 1 to 12 |
+| month_name | string | Full month name |
+| day_of_week | int | 1 (Sunday) to 7 (Saturday) |
+| day_name | string | Full weekday name |
+| is_weekend | boolean | True for Saturday and Sunday |
+
+## gold.agg_daily_fraud_summary
+
+| Column | Type | Description |
+| ------ | ---- | ----------- |
+| date_key | int | `yyyyMMdd`, joins to `dim_date` |
+| channel | string | POS, ECOM, ATM or MOBILE |
+| country | string | ISO country |
+| txn_count | long | Transactions that day/channel/country |
+| txn_amount | double | Total amount |
+| alert_count | long | Transactions with `is_alert = 1` |
+| confirmed_fraud_count | long | Transactions later confirmed as fraud |
+| confirmed_fraud_amount | double | Amount on confirmed fraud rows |
+| avg_risk_score | double | Average risk score |

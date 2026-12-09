@@ -37,3 +37,28 @@ def test_reason_codes_list_fired_rules(spark):
     out = {r.transaction_id: r for r in add_risk_score(build_features(df)).collect()}
     assert out["calm"].reason_codes == []
     assert set(out["night"].reason_codes) == {"rule_high_amount", "rule_night_ecom"}
+
+
+def test_score_caps_at_100(spark):
+    # Eight small alternating transactions build history, then one huge far-away
+    # transaction fires all five rules: 25 + 25 + 20 + 30 + 10 = 110, capped at 100.
+    rows = [
+        (f"t{i}", "c1", "u1", datetime(2026, 1, 1, 2, i * 3), 10.0 if i % 2 == 0 else 20.0,
+         28.61, 77.20, "ECOM")
+        for i in range(8)
+    ]
+    rows.append(("big", "c1", "u1", datetime(2026, 1, 1, 2, 30), 9000.0, 40.71, -74.00, "ECOM"))
+    df = spark.createDataFrame(
+        rows,
+        "transaction_id string, card_id string, customer_id string, event_time timestamp, "
+        "amount double, latitude double, longitude double, channel string",
+    )
+    out = {r.transaction_id: r for r in add_risk_score(build_features(df)).collect()}
+    big = out["big"]
+    assert big.rule_high_amount == 1
+    assert big.rule_velocity == 1
+    assert big.rule_amount_outlier == 1
+    assert big.rule_impossible_travel == 1
+    assert big.rule_night_ecom == 1
+    assert big.risk_score == 100
+    assert big.risk_band == "CRITICAL"

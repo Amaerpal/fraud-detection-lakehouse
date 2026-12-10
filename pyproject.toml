@@ -21,7 +21,7 @@ pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 110
-src = ["src", "tests"]
+src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint.per-file-ignores]
 # dbutils and spark are injected by the Databricks runtime

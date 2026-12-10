@@ -3,6 +3,7 @@ import pytest
 from fraud_pipeline.quality import (
     DataQualityError,
     assert_max_null_rate,
+    assert_min_rows,
     assert_quarantine_ratio,
     assert_unique,
 )
@@ -24,3 +25,17 @@ def test_quarantine_ratio():
     assert_quarantine_ratio(100, 2)
     with pytest.raises(DataQualityError):
         assert_quarantine_ratio(100, 20)
+
+
+def test_min_rows_passes_and_returns_count(spark):
+    df = spark.createDataFrame([(1,), (2,), (3,)], "id int")
+    assert assert_min_rows(df, minimum=3) == 3
+
+
+def test_min_rows_fails_on_empty_feed(spark):
+    empty = spark.createDataFrame([], "id int")
+    # The quarantine ratio alone would wave this through, which is why the row
+    # count check exists.
+    assert_quarantine_ratio(0, 0)
+    with pytest.raises(DataQualityError, match="0 rows"):
+        assert_min_rows(empty, minimum=1, name="landing drop")

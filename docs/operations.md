@@ -11,6 +11,7 @@ silver and gold. Silver uses `MERGE`, so no duplicates appear. Gold is rebuilt i
 | ------- | ------------ | ------ |
 | `DataQualityError` on quarantine ratio | Upstream format change | Inspect `transactions_quarantine`, fix the feed, replay |
 | `DataQualityError` on duplicates | Key collision upstream | Check `_source_file` lineage in bronze |
+| `DataQualityError` on row count | The landing drop is empty or missing | Check the upstream export and the `run_date` widget; nothing was appended |
 | Power BI shows stale data | Job failed or warehouse stopped | Check the job run, then refresh the dataset |
 
 ## Monitoring

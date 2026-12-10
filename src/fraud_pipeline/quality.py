@@ -29,6 +29,19 @@ def assert_max_null_rate(df: DataFrame, columns, limit: float = 0.01) -> None:
             raise DataQualityError(f"Null rate {rate:.2%} on '{col}' exceeds {limit:.2%}")
 
 
+def assert_min_rows(df: DataFrame, minimum: int, name: str = "input") -> int:
+    """Fail loudly when a feed arrives empty or short instead of passing every check.
+
+    Without this an empty drop flows through: the quarantine ratio has no rows to
+    divide, so it passes, and the job reports success having written nothing.
+    Returns the row count so callers can log it without a second scan.
+    """
+    rows = df.count()
+    if rows < minimum:
+        raise DataQualityError(f"{name} has {rows} rows, expected at least {minimum}")
+    return rows
+
+
 def assert_quarantine_ratio(total: int, quarantined: int, limit: float = 0.05) -> None:
     if total and quarantined / total > limit:
         raise DataQualityError(

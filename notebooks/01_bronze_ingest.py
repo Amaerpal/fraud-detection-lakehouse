@@ -16,6 +16,7 @@ os.environ["LAKE_STORAGE_ACCOUNT"] = dbutils.widgets.get("storage_account") or "
 from fraud_pipeline.bronze import add_ingestion_metadata, read_raw_transactions
 from fraud_pipeline.config import load_config
 from fraud_pipeline.io import write_delta
+from fraud_pipeline.quality import assert_min_rows
 
 cfg = load_config()
 run_date = dbutils.widgets.get("run_date")
@@ -23,8 +24,9 @@ source = f"{cfg.landing}/transactions/{run_date}" if run_date else f"{cfg.landin
 
 # COMMAND ----------
 raw = read_raw_transactions(spark, source)
+row_count = assert_min_rows(raw, minimum=1, name=f"landing drop at {source}")
 bronze = add_ingestion_metadata(raw)
 write_delta(bronze, cfg.path("bronze", "transactions"), mode="append")
 
 # COMMAND ----------
-print(f"bronze rows appended from {source}: {bronze.count()}")
+print(f"bronze rows appended from {source}: {row_count}")

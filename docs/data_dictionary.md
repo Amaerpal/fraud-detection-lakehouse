@@ -1,5 +1,62 @@
 # Data dictionary
 
+## bronze.transactions
+
+Raw CSV drops exactly as the payment gateway sent them. Every column arrives as text and is
+never type-inferred here, so a format change upstream shows up as a quarantine row in silver
+rather than a silent cast.
+
+| Column | Type | Description |
+| ------ | ---- | ----------- |
+| transaction_id | string | Transaction key from the gateway |
+| card_id | string | Tokenised card identifier |
+| customer_id | string | Cardholder key |
+| merchant_id | string | Merchant key |
+| merchant_category | string | Category label, e.g. grocery or travel |
+| amount | string | Amount as sent, cast to double in silver |
+| currency | string | ISO currency code, upper-cased in silver |
+| event_time | string | ISO timestamp, cast in silver |
+| channel | string | POS, ECOM, ATM or MOBILE, upper-cased in silver |
+| country | string | ISO country, upper-cased in silver |
+| latitude | string | Merchant latitude |
+| longitude | string | Merchant longitude |
+| is_fraud_label | string | Investigation outcome, `1` for confirmed fraud |
+| _ingested_at | timestamp | When the row was landed |
+| _source_system | string | Upstream system, defaults to `payment_gateway` |
+| _source_file | string | Landing file the row came from, for lineage |
+
+## silver.transactions
+
+Bronze rows that passed validation, typed and de-duplicated. The most recently ingested record
+wins per `transaction_id`. Behavioural features and scores are computed in the gold build, not here.
+
+| Column | Type | Description |
+| ------ | ---- | ----------- |
+| transaction_id | string | Unique transaction key |
+| card_id | string | Tokenised card identifier |
+| customer_id | string | Cardholder key |
+| merchant_id | string | Merchant key |
+| merchant_category | string | Category label |
+| amount | double | Amount in transaction currency |
+| currency | string | USD, EUR, GBP or INR |
+| event_time | timestamp | When the transaction happened (UTC) |
+| channel | string | POS, ECOM, ATM or MOBILE |
+| country | string | ISO country |
+| latitude | double | Merchant latitude |
+| longitude | double | Merchant longitude |
+| is_fraud_label | int | Investigation outcome, `1` for confirmed fraud |
+| _ingested_at | timestamp | Ingest time, used to pick the newest duplicate |
+| _source_system | string | Upstream system |
+| _source_file | string | Landing file the row came from |
+| event_date | date | `event_time` as a date, used for partitioning |
+
+
+## silver.transactions_quarantine
+
+Same columns as silver plus `_failure_reason`: `missing_transaction_id`, `missing_card_id`,
+`invalid_event_time`, `invalid_amount`, `unsupported_currency`, `unsupported_channel`,
+`latitude_out_of_range`, `longitude_out_of_range`.
+
 ## gold.fact_transactions
 
 | Column | Type | Description |
@@ -22,12 +79,6 @@
 | is_alert | int | 1 when risk_score >= 60 |
 | reason_codes | array&lt;string&gt; | Names of the fraud rules that fired on the transaction |
 | is_confirmed_fraud | int | Label from the investigation outcome |
-
-## silver.transactions_quarantine
-
-Same columns as silver plus `_failure_reason`: `missing_transaction_id`, `missing_card_id`,
-`invalid_event_time`, `invalid_amount`, `unsupported_currency`, `unsupported_channel`,
-`latitude_out_of_range`, `longitude_out_of_range`.
 
 ## gold.dim_customer
 

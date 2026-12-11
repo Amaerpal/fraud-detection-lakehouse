@@ -5,6 +5,9 @@ bundle:
 variables:
   storage_account:
     description: ADLS Gen2 account that holds the lakehouse container
+  alert_email:
+    description: Address that receives job failure alerts
+    default: oncall@example.com
 
 targets:
   dev:

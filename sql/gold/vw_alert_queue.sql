@@ -11,7 +11,8 @@ SELECT
   f.risk_score,
   f.risk_band,
   f.txn_count_window,
-  ROUND(f.implied_speed_kmh, 0) AS implied_speed_kmh
+  ROUND(f.implied_speed_kmh, 0) AS implied_speed_kmh,
+  f.reason_codes
 FROM fraud.gold.fact_transactions f
 LEFT JOIN fraud.gold.dim_merchant m USING (merchant_id)
 WHERE f.is_alert = 1

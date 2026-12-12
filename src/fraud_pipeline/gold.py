@@ -1,7 +1,7 @@
 """Gold layer: star schema and aggregates for Power BI."""
 from __future__ import annotations
 
-from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 
 
@@ -38,10 +38,24 @@ def build_dim_customer(silver: DataFrame) -> DataFrame:
 
 
 def build_dim_merchant(silver: DataFrame) -> DataFrame:
-    return silver.groupBy("merchant_id").agg(
-        F.first("merchant_category", ignorenulls=True).alias("merchant_category"),
-        F.countDistinct("country").alias("country_count"),
+    """One row per merchant, with the category it is seen with most often.
+
+    `F.first` is not deterministic, so a full gold rebuild could flip a merchant's
+    category between runs and move its rows on the Power BI report. Taking the most
+    common category, ties broken alphabetically, keeps the dimension stable.
+    """
+    ranked = silver.groupBy("merchant_id", "merchant_category").agg(F.count("*").alias("_n"))
+    ranked = ranked.withColumn(
+        "_rn",
+        F.row_number().over(
+            Window.partitionBy("merchant_id").orderBy(F.col("_n").desc(), F.col("merchant_category").asc())
+        ),
     )
+    best = ranked.filter("_rn = 1").select("merchant_id", "merchant_category")
+    countries = silver.groupBy("merchant_id").agg(
+        F.countDistinct("country").alias("country_count")
+    )
+    return best.join(countries, "merchant_id")
 
 
 def build_dim_date(spark: SparkSession, start: str, end: str) -> DataFrame:

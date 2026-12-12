@@ -45,3 +45,31 @@ def test_dim_date_marks_weekends(spark):
     assert rows[20261205]["day_name"] == "Saturday"
     assert rows[20261206]["is_weekend"] is True  # Sunday
     assert rows[20261206]["month_name"] == "December"
+
+
+def _silver(spark, rows):
+    return spark.createDataFrame(
+        rows,
+        "transaction_id string, merchant_id string, merchant_category string, country string, "
+        "customer_id string, card_id string, event_time timestamp, amount double",
+    )
+
+
+def test_dim_merchant_uses_most_common_category(spark):
+    from datetime import datetime
+
+    from fraud_pipeline.gold import build_dim_merchant
+
+    ts = datetime(2026, 12, 1, 10, 0)
+    rows = [
+        (f"t{i}", "m1", "grocery", "US", "c1", "card1", ts, 10.0) for i in range(3)
+    ] + [
+        ("t9", "m1", "fuel", "GB", "c2", "card2", ts, 10.0),
+        ("t10", "m2", "fuel", "US", "c1", "card1", ts, 10.0),
+        ("t11", "m2", "grocery", "US", "c1", "card1", ts, 10.0),
+    ]
+    dim = {r.merchant_id: r for r in build_dim_merchant(_silver(spark, rows)).collect()}
+    assert dim["m1"].merchant_category == "grocery"  # 3 grocery rows beat 1 fuel row
+    assert dim["m1"].country_count == 2  # counted across all rows, not one category
+    assert dim["m2"].merchant_category == "fuel"  # tie broken alphabetically
+    assert dim["m2"].country_count == 1

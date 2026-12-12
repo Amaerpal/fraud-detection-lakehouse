@@ -95,7 +95,7 @@ Same columns as silver plus `_failure_reason`: `missing_transaction_id`, `missin
 | Column | Type | Description |
 | ------ | ---- | ----------- |
 | merchant_id | string | Unique merchant key |
-| merchant_category | string | Merchant category, e.g. grocery or travel |
+| merchant_category | string | Most common category seen for the merchant, ties broken alphabetically |
 | country_count | long | Distinct countries the merchant appears in |
 
 ## gold.dim_date

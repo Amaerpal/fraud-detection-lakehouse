@@ -19,4 +19,6 @@ silver and gold. Silver uses `MERGE`, so no duplicates appear. Gold is rebuilt i
 - Job failure alerts go to `var.alert_email`, set in `databricks.yml` and wired to the job in
   `jobs/medallion_workflow.yml`. Tasks time out after an hour and the run after three hours, so a
   hung task fails the run instead of holding the cluster all night.
+- `04_optimize_tables` compacts and Z-orders the fact and silver tables nightly, then vacuums both
+  with a 7-day retention window.
 - Track quarantine ratio and alert rate per day. A sudden shift in either deserves a look before it reaches a dashboard.

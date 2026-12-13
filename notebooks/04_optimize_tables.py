@@ -11,3 +11,5 @@ catalog = dbutils.widgets.get("catalog")
 spark.sql(f"OPTIMIZE {catalog}.gold.fact_transactions ZORDER BY (customer_id, card_id)")
 spark.sql(f"OPTIMIZE {catalog}.silver.transactions ZORDER BY (card_id, event_time)")
 spark.sql(f"VACUUM {catalog}.gold.fact_transactions RETAIN 168 HOURS")
+# Silver is the largest table and every MERGE leaves deleted files behind.
+spark.sql(f"VACUUM {catalog}.silver.transactions RETAIN 168 HOURS")

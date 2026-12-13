@@ -1,4 +1,4 @@
-.PHONY: install test lint data run-local
+.PHONY: install test lint data run-local wheel
 
 install:
 	pip install -e ".[dev]"
@@ -14,3 +14,6 @@ data:
 
 run-local:
 	PYTHONPATH=src python scripts/run_local_pipeline.py
+
+wheel:
+	python -m build --wheel

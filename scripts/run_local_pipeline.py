@@ -71,6 +71,13 @@ def main() -> None:
     fact.groupBy("risk_band").count().orderBy("risk_band").show()
     alerts = fact.filter("is_alert = 1").count()
     print(f"{alerts} alerts (score >= 60)")
+    (
+        fact.select(F.explode("reason_codes").alias("rule"))
+        .groupBy("rule")
+        .count()
+        .orderBy(F.desc("count"))
+        .show(truncate=False)
+    )
     summary.orderBy(F.desc("txn_count")).show(5)
 
     if args.out:

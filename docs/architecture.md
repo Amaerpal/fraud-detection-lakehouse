@@ -22,6 +22,13 @@
 | Logic in a Python package | Notebooks stay thin, and the logic is unit tested and reusable |
 | Unity Catalog three-level names | Central governance and column level lineage |
 
+## ML baseline
+
+`src/fraud_pipeline/ml.py` fits a logistic regression on the same behavioural features the rules use
+(amount, velocity, amount z-score, implied travel speed, night flag) and reports its AUC next to the
+rule score's AUC. It is a yardstick, not a production scorer: a model only replaces the rules once it
+beats them by enough to justify losing the per-alert explanation. `tests/test_ml.py` covers the fit.
+
 ## Security
 
 - Storage has public blob access disabled and TLS 1.2 minimum.

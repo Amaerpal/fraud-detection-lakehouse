@@ -30,4 +30,5 @@ A transaction becomes an alert (`is_alert = 1`) at a score of 60 or higher.
 ## Why rules and not a model
 
 Rules keep every decision auditable, which matters for a fraud workflow. The score columns also act
-as a baseline: a future ML model should beat this rules engine before it replaces it.
+as a baseline: `src/fraud_pipeline/ml.py` fits a logistic regression on the same features and reports
+its AUC next to the rule score's, so "the model is better" is a measured claim rather than a hunch.

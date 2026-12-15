@@ -1,4 +1,4 @@
-.PHONY: install test lint data run-local wheel
+.PHONY: install test lint data run-local compare wheel
 
 install:
 	pip install -e ".[dev]"
@@ -14,6 +14,9 @@ data:
 
 run-local:
 	PYTHONPATH=src python scripts/run_local_pipeline.py
+
+compare:
+	PYTHONPATH=src python scripts/compare_rules_and_model.py
 
 wheel:
 	python -m build --wheel

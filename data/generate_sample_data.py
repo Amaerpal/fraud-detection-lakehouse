@@ -36,18 +36,64 @@ def jitter(point, rng, km=15):
     return round(point[0] + rng.uniform(-d, d), 5), round(point[1] + rng.uniform(-d, d), 5)
 
 
+def transaction(rng, customer, ts, amount, channel, country, point, fraud):
+    """One CSV row. Kept in one place so every fraud pattern produces the same shape."""
+    return {
+        "transaction_id": str(uuid.UUID(int=rng.getrandbits(128))),
+        "card_id": customer["card_id"], "customer_id": customer["customer_id"],
+        "merchant_id": f"M{rng.randint(1, 800):04d}", "merchant_category": rng.choice(CATEGORIES),
+        "amount": amount, "currency": CURRENCY[customer["country"]],
+        "event_time": ts.strftime("%Y-%m-%d %H:%M:%S"), "channel": channel,
+        "country": country, "latitude": point[0], "longitude": point[1], "is_fraud_label": fraud,
+    }
+
+
+def account_takeover(rng, customer, start):
+    """A night burst of e-commerce spend from a country the cardholder is not in.
+
+    This is the pattern the rules are built to catch: velocity, a large amount, an
+    impossible location jump and a night e-commerce transaction all on one card, so
+    the row lands in CRITICAL rather than sliding under the alert threshold.
+    """
+    foreign = rng.choice([k for k in CITIES if k != customer["country"]])
+    point = jitter(rng.choice(CITIES[foreign]), rng)
+    ts = start + timedelta(days=rng.randint(0, 59), hours=rng.randint(1, 3), minutes=rng.randint(0, 50))
+    burst = rng.randint(6, 9)
+    for i in range(burst):
+        last = i == burst - 1
+        yield transaction(
+            rng,
+            customer,
+            ts + timedelta(minutes=i),
+            round(rng.uniform(2500, 9000), 2) if last else round(rng.uniform(80, 400), 2),
+            "ECOM",
+            foreign,
+            point,
+            1,
+        )
+
+
 def generate(rows, seed=42):
     rng = random.Random(seed)
     customers = build_customers(max(200, rows // 60), rng)
     start = datetime(2026, 1, 1)
-    for _ in range(rows):
+    emitted = 0
+    while emitted < rows:
         c = rng.choice(customers)
+        roll = rng.random()
+        if roll < 0.004:
+            for row in account_takeover(rng, c, start):
+                yield row
+                emitted += 1
+                if emitted >= rows:
+                    return
+            continue
+
         ts = start + timedelta(seconds=rng.randint(0, 60 * 86400))
         lat, lon = jitter(c["home"], rng)
         amount = round(rng.lognormvariate(math.log(c["avg"]), 0.6), 2)
         channel = rng.choices(["POS", "ECOM", "ATM", "MOBILE"], [50, 30, 10, 10])[0]
         country, fraud = c["country"], 0
-        roll = rng.random()
         if roll < 0.012:  # card testing / large spend
             amount, fraud = round(rng.uniform(2500, 9000), 2), 1
             channel = "ECOM"
@@ -55,14 +101,8 @@ def generate(rows, seed=42):
             country = rng.choice([k for k in CITIES if k != c["country"]])
             lat, lon = jitter(rng.choice(CITIES[country]), rng)
             fraud = 1
-        yield {
-            "transaction_id": str(uuid.UUID(int=rng.getrandbits(128))),
-            "card_id": c["card_id"], "customer_id": c["customer_id"],
-            "merchant_id": f"M{rng.randint(1, 800):04d}", "merchant_category": rng.choice(CATEGORIES),
-            "amount": amount, "currency": CURRENCY[c["country"]],
-            "event_time": ts.strftime("%Y-%m-%d %H:%M:%S"), "channel": channel,
-            "country": country, "latitude": lat, "longitude": lon, "is_fraud_label": fraud,
-        }
+        yield transaction(rng, c, ts, amount, channel, country, (lat, lon), fraud)
+        emitted += 1
 
 
 def main():

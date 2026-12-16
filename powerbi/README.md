@@ -14,7 +14,8 @@ All relationships are single direction, from dimension to fact.
 ## Pages
 
 1. **Executive overview.** Transactions, alert rate, confirmed fraud amount, trend by day.
-2. **Alert queue.** `vw_alert_queue`, sorted by risk score, with channel and country slicers.
+2. **Alert queue.** `vw_alert_queue`, sorted by risk score, with channel and country slicers. Show
+   `reason_codes` in the table visual so the analyst sees which rules fired without leaving the page.
 3. **Rule performance.** Precision and recall by month from `vw_rule_performance`.
 4. **Customer risk.** `vw_customer_risk` with drill through to the customer's transactions.
 

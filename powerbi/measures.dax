@@ -6,6 +6,11 @@ Alerts = CALCULATE ( COUNTROWS ( fact_transactions ), fact_transactions[is_alert
 
 Alert Rate = DIVIDE ( [Alerts], [Total Transactions] )
 
+Critical Alerts =
+CALCULATE ( COUNTROWS ( fact_transactions ), fact_transactions[risk_band] = "CRITICAL" )
+
+Alerts per Day = DIVIDE ( [Alerts], DISTINCTCOUNT ( fact_transactions[date_key] ) )
+
 Confirmed Fraud Count =
 CALCULATE ( COUNTROWS ( fact_transactions ), fact_transactions[is_confirmed_fraud] = 1 )
 

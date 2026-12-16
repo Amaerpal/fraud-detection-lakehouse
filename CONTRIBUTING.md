@@ -14,6 +14,9 @@ make test   # pytest, runs against a local Spark session
 make lint   # ruff
 ```
 
+The first test run downloads the Delta Lake jars from Maven, so it needs network access and takes
+a minute longer than later runs.
+
 Or install the pre-commit hooks once and let them run on every commit:
 
 ```bash

@@ -73,3 +73,56 @@ def test_dim_merchant_uses_most_common_category(spark):
     assert dim["m1"].country_count == 2  # counted across all rows, not one category
     assert dim["m2"].merchant_category == "fuel"  # tie broken alphabetically
     assert dim["m2"].country_count == 1
+
+
+def test_dim_customer_summarises_each_customer(spark):
+    from datetime import datetime
+
+    from fraud_pipeline.gold import build_dim_customer
+
+    rows = [
+        ("t1", "m1", "grocery", "US", "c1", "card1", datetime(2026, 12, 1, 9, 0), 10.0),
+        ("t2", "m1", "grocery", "US", "c1", "card2", datetime(2026, 12, 3, 9, 0), 20.0),
+        ("t3", "m2", "fuel", "US", "c2", "card3", datetime(2026, 12, 2, 9, 0), 40.0),
+    ]
+    dim = {r.customer_id: r for r in build_dim_customer(_silver(spark, rows)).collect()}
+    assert dim["c1"].first_seen_at == datetime(2026, 12, 1, 9, 0)
+    assert dim["c1"].last_seen_at == datetime(2026, 12, 3, 9, 0)
+    assert dim["c1"].card_count == 2
+    assert dim["c1"].avg_amount == 15.0
+    assert dim["c2"].card_count == 1
+
+
+def test_daily_summary_aggregates_by_day_channel_country(spark):
+    from datetime import date
+
+    from fraud_pipeline.gold import build_daily_fraud_summary
+
+    fact = spark.createDataFrame(
+        [
+            (20261201, "ECOM", "US", 100.0, 1, 1, 90),
+            (20261201, "ECOM", "US", 50.0, 0, 0, 20),
+            (20261201, "POS", "US", 30.0, 0, 0, 10),
+            (20261202, "ECOM", "US", 70.0, 1, 0, 65),
+        ],
+        "date_key int, channel string, country string, amount double, is_alert int, "
+        "is_confirmed_fraud int, risk_score int",
+    )
+    rows = {(r.date_key, r.channel): r for r in build_daily_fraud_summary(fact).collect()}
+
+    ecom_day_one = rows[(20261201, "ECOM")]
+    assert ecom_day_one.txn_count == 2
+    assert ecom_day_one.txn_amount == 150.0
+    assert ecom_day_one.alert_count == 1
+    assert ecom_day_one.confirmed_fraud_count == 1
+    assert ecom_day_one.confirmed_fraud_amount == 100.0
+    assert ecom_day_one.avg_risk_score == 55.0
+
+    pos_day_one = rows[(20261201, "POS")]
+    assert pos_day_one.alert_count == 0
+    assert pos_day_one.confirmed_fraud_amount == 0.0
+
+    ecom_day_two = rows[(20261202, "ECOM")]
+    assert ecom_day_two.alert_count == 1
+    assert ecom_day_two.confirmed_fraud_count == 0  # alert raised, not confirmed
+    assert date(2026, 12, 2).strftime("%Y%m%d") == "20261202"

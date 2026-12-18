@@ -41,3 +41,5 @@ beats them by enough to justify losing the per-alert explanation. `tests/test_ml
 - Job clusters autoscale 1 to 4 workers and use spot instances with on-demand fallback.
 - Clusters terminate when the job ends.
 - `OPTIMIZE` and `VACUUM` run nightly to control small files and storage.
+- A storage lifecycle rule deletes landing CSVs after 30 days. Bronze is the replayable copy, so the
+  raw drops are not kept twice; Delta files under bronze, silver and gold are never expired.

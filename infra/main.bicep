@@ -31,6 +31,41 @@ resource container 'Microsoft.Storage/storageAccounts/blobServices/containers@20
   name: 'lakehouse'
 }
 
+// Landing CSVs are re-readable from bronze, so expire them instead of paying for them forever.
+// Nothing under bronze/, silver/ or gold/ is touched: Delta needs its files to stay.
+resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-01-01' = {
+  parent: lake
+  name: 'default'
+  properties: {
+    policy: {
+      rules: [
+        {
+          enabled: true
+          name: 'expireLandingFiles'
+          type: 'Lifecycle'
+          definition: {
+            filters: {
+              blobTypes: [
+                'blockBlob'
+              ]
+              prefixMatch: [
+                'lakehouse/landing/'
+              ]
+            }
+            actions: {
+              baseBlob: {
+                delete: {
+                  daysAfterModificationGreaterThan: 30
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+
 resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {
   name: take('fraud-kv-${suffix}', 24)
   location: location

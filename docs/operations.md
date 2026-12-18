@@ -5,6 +5,37 @@
 Bronze is append-only. To replay a day, re-run `01_bronze_ingest` with the `run_date` widget set, then
 silver and gold. Silver uses `MERGE`, so no duplicates appear. Gold is rebuilt in full.
 
+Replaying from bronze is the normal path and needs no landing files: re-run `02_silver_transform` and
+`03_gold_build` and both layers rebuild from bronze. Replaying *ingestion* for a day is different - it
+reads that day's CSV drop from `landing/transactions/<date>/`, so it only works while those files still
+exist.
+
+### Landing retention
+
+Landing expiration is **off by default** (`landingRetentionDays = 0` in `infra/main.bicep`), so the
+files stay and ingestion replay always works. Nothing under `bronze/`, `silver/` or `gold/` is ever
+expired by the lifecycle rule; Delta needs its files to stay.
+
+Turning it on is a deliberate trade: it saves storage cost and gives up ingestion replay past the
+window. If you do set it, deploy with the parameter and record the window somewhere operators will see:
+
+```bash
+az deployment group create -g <rg> -f infra/main.bicep -p env=prod -p landingRetentionDays=30
+```
+
+Before you turn it on, confirm you have a restore path for a day that has aged out:
+
+1. **Re-export from upstream.** The payment gateway owns the export; ask for the day again and drop it
+   into `landing/transactions/<date>/`. This is the reliable path, so check the gateway keeps at least
+   as long as the retention window.
+2. **Blob soft delete.** The storage account keeps deleted blobs for 14 days
+   (`deleteRetentionPolicy.days`), so a file expired within the last two weeks can be undeleted. It is
+   a short safety net, not a substitute for the upstream export.
+3. **Bronze.** If you only need the data and not the original file layout, replay from bronze instead
+   and skip ingestion entirely.
+
+If none of those holds for a day you may need, leave `landingRetentionDays` at 0.
+
 ## Failure modes
 
 | Symptom | Likely cause | Action |

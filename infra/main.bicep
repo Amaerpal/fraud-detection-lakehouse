@@ -3,6 +3,10 @@
 param env string = 'dev'
 param location string = resourceGroup().location
 
+@minValue(0)
+@description('Days after which landing CSV drops are deleted. 0, the default, keeps them forever. Replaying a day means re-running bronze ingest from its landing files, so turning this on removes that path once the window passes. Only set it when the upstream export can be re-delivered, and read docs/operations.md first.')
+param landingRetentionDays int = 0
+
 var suffix = '${env}${uniqueString(resourceGroup().id)}'
 
 resource lake 'Microsoft.Storage/storageAccounts@2023-01-01' = {
@@ -31,9 +35,10 @@ resource container 'Microsoft.Storage/storageAccounts/blobServices/containers@20
   name: 'lakehouse'
 }
 
-// Landing CSVs are re-readable from bronze, so expire them instead of paying for them forever.
-// Nothing under bronze/, silver/ or gold/ is touched: Delta needs its files to stay.
-resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-01-01' = {
+// Off by default: replaying a day needs its landing files, so expiration is opt-in through
+// landingRetentionDays. Nothing under bronze/, silver/ or gold/ is ever expired - Delta needs its
+// files to stay. Read docs/operations.md before turning this on.
+resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-01-01' = if (landingRetentionDays > 0) {
   parent: lake
   name: 'default'
   properties: {
@@ -55,7 +60,7 @@ resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-01
             actions: {
               baseBlob: {
                 delete: {
-                  daysAfterModificationGreaterThan: 30
+                  daysAfterModificationGreaterThan: landingRetentionDays
                 }
               }
             }

@@ -77,7 +77,9 @@ make test
 
 ## Deploy to Azure
 
-1. `az deployment group create -g <rg> -f infra/main.bicep -p env=dev`
+1. `az deployment group create -g <rg> -f infra/main.bicep -p env=dev` (add
+   `-p landingRetentionDays=<days>` only if you want landing files expired; see
+   [docs/operations.md](docs/operations.md#landing-retention))
 2. Run the DDL in `sql/ddl/` from a Databricks SQL warehouse.
 3. `make wheel` then `databricks bundle deploy -t dev --var storage_account=<name> --var alert_email=<on-call address>`
 4. Copy sample CSVs into `landing/transactions/` and run the `fraud-medallion-dev` job.

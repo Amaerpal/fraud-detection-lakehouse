@@ -34,6 +34,8 @@
 
 - Job failure emails and task/run timeouts in the Databricks bundle.
 - `VACUUM` now covers the silver table as well as gold.
+- Optional landing retention: `landingRetentionDays` defaults to 0 (keep forever), because replaying a
+  day's ingestion needs its landing files. `docs/operations.md` covers the trade and the restore paths.
 - CI lints `scripts/` and `notebooks/` as well as `src/` and `tests/`; a CI badge sits in the README.
 - Add `make wheel`, `make run-local` and a pre-commit config; declare the `build` and `numpy`
   dependencies the documented commands need.

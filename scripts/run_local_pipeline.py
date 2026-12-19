@@ -9,6 +9,7 @@ Usage:
     PYTHONPATH=src python scripts/run_local_pipeline.py
     PYTHONPATH=src python scripts/run_local_pipeline.py --rows 20000 --out /tmp/scored
 """
+
 from __future__ import annotations
 
 import argparse

@@ -1,4 +1,5 @@
 """Gold layer: star schema and aggregates for Power BI."""
+
 from __future__ import annotations
 
 from pyspark.sql import DataFrame, SparkSession, Window
@@ -52,9 +53,7 @@ def build_dim_merchant(silver: DataFrame) -> DataFrame:
         ),
     )
     best = ranked.filter("_rn = 1").select("merchant_id", "merchant_category")
-    countries = silver.groupBy("merchant_id").agg(
-        F.countDistinct("country").alias("country_count")
-    )
+    countries = silver.groupBy("merchant_id").agg(F.countDistinct("country").alias("country_count"))
     return best.join(countries, "merchant_id")
 
 

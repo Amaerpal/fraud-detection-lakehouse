@@ -1,4 +1,5 @@
 """Behavioural features computed over silver transactions."""
+
 from __future__ import annotations
 
 from pyspark.sql import DataFrame, Window
@@ -50,9 +51,7 @@ def add_travel_speed(df: DataFrame) -> DataFrame:
 
 def add_time_flags(df: DataFrame) -> DataFrame:
     hour = F.hour("event_time")
-    return df.withColumn("txn_hour", hour).withColumn(
-        "is_night", ((hour >= 0) & (hour < 5)).cast("int")
-    )
+    return df.withColumn("txn_hour", hour).withColumn("is_night", ((hour >= 0) & (hour < 5)).cast("int"))
 
 
 def build_features(df: DataFrame) -> DataFrame:

@@ -3,6 +3,7 @@
 A rules engine is used on purpose: every alert is explainable to an analyst.
 The score columns are also a good baseline to compare an ML model against.
 """
+
 from __future__ import annotations
 
 from pyspark.sql import DataFrame

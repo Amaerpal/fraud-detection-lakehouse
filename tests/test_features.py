@@ -7,8 +7,9 @@ from fraud_pipeline.features import add_amount_deviation, add_travel_speed, add_
 
 def txns(spark, rows):
     return spark.createDataFrame(
-        rows, "transaction_id string, card_id string, customer_id string, event_time timestamp, "
-        "amount double, latitude double, longitude double"
+        rows,
+        "transaction_id string, card_id string, customer_id string, event_time timestamp, "
+        "amount double, latitude double, longitude double",
     )
 
 

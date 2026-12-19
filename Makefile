@@ -1,4 +1,4 @@
-.PHONY: install test lint data run-local compare wheel
+.PHONY: install test lint format data run-local compare wheel
 
 install:
 	pip install -e ".[dev]"
@@ -8,6 +8,10 @@ test:
 
 lint:
 	ruff check src tests scripts notebooks
+	ruff format --check src tests scripts data notebooks
+
+format:
+	ruff format src tests scripts data notebooks
 
 data:
 	python data/generate_sample_data.py --rows 50000 --out data/sample

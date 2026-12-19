@@ -1,4 +1,5 @@
 """Lightweight data quality checks that fail the job loudly."""
+
 from __future__ import annotations
 
 from pyspark.sql import DataFrame

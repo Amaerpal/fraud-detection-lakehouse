@@ -2,6 +2,7 @@
 
 All data is fake. Run: python data/generate_sample_data.py --rows 50000 --out data/sample
 """
+
 import argparse
 import csv
 import math
@@ -25,8 +26,13 @@ def build_customers(n, rng):
     for i in range(n):
         country = rng.choice(list(CITIES))
         customers.append(
-            {"customer_id": f"C{i:05d}", "card_id": f"CARD{i:05d}", "country": country,
-             "home": rng.choice(CITIES[country]), "avg": rng.uniform(15, 150)}
+            {
+                "customer_id": f"C{i:05d}",
+                "card_id": f"CARD{i:05d}",
+                "country": country,
+                "home": rng.choice(CITIES[country]),
+                "avg": rng.uniform(15, 150),
+            }
         )
     return customers
 
@@ -40,11 +46,18 @@ def transaction(rng, customer, ts, amount, channel, country, point, fraud):
     """One CSV row. Kept in one place so every fraud pattern produces the same shape."""
     return {
         "transaction_id": str(uuid.UUID(int=rng.getrandbits(128))),
-        "card_id": customer["card_id"], "customer_id": customer["customer_id"],
-        "merchant_id": f"M{rng.randint(1, 800):04d}", "merchant_category": rng.choice(CATEGORIES),
-        "amount": amount, "currency": CURRENCY[customer["country"]],
-        "event_time": ts.strftime("%Y-%m-%d %H:%M:%S"), "channel": channel,
-        "country": country, "latitude": point[0], "longitude": point[1], "is_fraud_label": fraud,
+        "card_id": customer["card_id"],
+        "customer_id": customer["customer_id"],
+        "merchant_id": f"M{rng.randint(1, 800):04d}",
+        "merchant_category": rng.choice(CATEGORIES),
+        "amount": amount,
+        "currency": CURRENCY[customer["country"]],
+        "event_time": ts.strftime("%Y-%m-%d %H:%M:%S"),
+        "channel": channel,
+        "country": country,
+        "latitude": point[0],
+        "longitude": point[1],
+        "is_fraud_label": fraud,
     }
 
 

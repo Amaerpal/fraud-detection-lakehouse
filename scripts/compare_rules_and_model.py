@@ -9,6 +9,7 @@ Usage:
     PYTHONPATH=src python scripts/compare_rules_and_model.py
     PYTHONPATH=src python scripts/compare_rules_and_model.py --rows 20000
 """
+
 from __future__ import annotations
 
 import argparse

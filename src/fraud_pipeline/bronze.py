@@ -1,4 +1,5 @@
 """Bronze layer: land raw files as-is and add ingestion metadata."""
+
 from __future__ import annotations
 
 from pyspark.sql import DataFrame, SparkSession

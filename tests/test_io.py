@@ -1,4 +1,5 @@
 """The io helpers back the idempotency claim in the README, so test them on Delta."""
+
 from fraud_pipeline.io import upsert_delta, write_delta
 
 

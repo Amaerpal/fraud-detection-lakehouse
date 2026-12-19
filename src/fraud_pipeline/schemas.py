@@ -1,4 +1,5 @@
 """Explicit schemas. Bronze never infers types so schema drift is visible."""
+
 from pyspark.sql.types import (
     DoubleType,
     StringType,

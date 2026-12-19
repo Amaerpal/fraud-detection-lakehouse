@@ -1,4 +1,5 @@
 """Silver layer: typed, validated, de-duplicated transactions."""
+
 from __future__ import annotations
 
 from pyspark.sql import DataFrame, Window

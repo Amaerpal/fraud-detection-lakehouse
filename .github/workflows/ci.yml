@@ -20,6 +20,7 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev]"
       - run: ruff check src tests scripts notebooks
+      - run: ruff format --check src tests scripts data notebooks
       - run: pytest -q
 
   infra:

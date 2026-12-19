@@ -1,4 +1,5 @@
 """The generator feeds every demo and the local smoke run, so keep it honest."""
+
 import sys
 from pathlib import Path
 

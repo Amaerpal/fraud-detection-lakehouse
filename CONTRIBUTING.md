@@ -11,7 +11,8 @@ make install
 
 ```bash
 make test   # pytest, runs against a local Spark session
-make lint   # ruff
+make lint   # ruff check and format check
+make format # apply ruff formatting
 ```
 
 The first test run downloads the Delta Lake jars from Maven, so it needs network access and takes

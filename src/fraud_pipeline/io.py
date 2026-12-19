@@ -1,4 +1,5 @@
 """Delta read/write helpers shared by the notebooks and jobs."""
+
 from __future__ import annotations
 
 from pyspark.sql import DataFrame, SparkSession

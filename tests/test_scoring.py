@@ -43,8 +43,16 @@ def test_score_caps_at_100(spark):
     # Eight small alternating transactions build history, then one huge far-away
     # transaction fires all five rules: 25 + 25 + 20 + 30 + 10 = 110, capped at 100.
     rows = [
-        (f"t{i}", "c1", "u1", datetime(2026, 1, 1, 2, i * 3), 10.0 if i % 2 == 0 else 20.0,
-         28.61, 77.20, "ECOM")
+        (
+            f"t{i}",
+            "c1",
+            "u1",
+            datetime(2026, 1, 1, 2, i * 3),
+            10.0 if i % 2 == 0 else 20.0,
+            28.61,
+            77.20,
+            "ECOM",
+        )
         for i in range(8)
     ]
     rows.append(("big", "c1", "u1", datetime(2026, 1, 1, 2, 30), 9000.0, 40.71, -74.00, "ECOM"))

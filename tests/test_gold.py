@@ -61,9 +61,7 @@ def test_dim_merchant_uses_most_common_category(spark):
     from fraud_pipeline.gold import build_dim_merchant
 
     ts = datetime(2026, 12, 1, 10, 0)
-    rows = [
-        (f"t{i}", "m1", "grocery", "US", "c1", "card1", ts, 10.0) for i in range(3)
-    ] + [
+    rows = [(f"t{i}", "m1", "grocery", "US", "c1", "card1", ts, 10.0) for i in range(3)] + [
         ("t9", "m1", "fuel", "GB", "c2", "card2", ts, 10.0),
         ("t10", "m2", "fuel", "US", "c1", "card1", ts, 10.0),
         ("t11", "m2", "grocery", "US", "c1", "card1", ts, 10.0),

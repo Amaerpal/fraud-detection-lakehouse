@@ -1,4 +1,5 @@
 """Environment driven configuration for the lakehouse layers."""
+
 from __future__ import annotations
 
 import os

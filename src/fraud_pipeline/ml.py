@@ -5,6 +5,7 @@ future model) can be judged on the same labelled rows. It fits a logistic
 regression on the behavioural features the rules already use, which keeps the
 comparison honest: same inputs, learned weights instead of hand-set ones.
 """
+
 from __future__ import annotations
 
 from pyspark.ml import Pipeline, PipelineModel
@@ -27,9 +28,7 @@ FEATURE_COLUMNS = [
 
 def build_baseline_pipeline(max_iter: int = 50, reg_param: float = 0.1) -> Pipeline:
     assembler = VectorAssembler(inputCols=FEATURE_COLUMNS, outputCol="features_raw")
-    scaler = StandardScaler(
-        inputCol="features_raw", outputCol="features", withMean=True, withStd=True
-    )
+    scaler = StandardScaler(inputCol="features_raw", outputCol="features", withMean=True, withStd=True)
     classifier = LogisticRegression(
         featuresCol="features",
         labelCol=LABEL_COLUMN,

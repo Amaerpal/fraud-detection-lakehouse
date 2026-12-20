@@ -70,3 +70,29 @@ def test_score_caps_at_100(spark):
     assert big.rule_night_ecom == 1
     assert big.risk_score == 100
     assert big.risk_band == "CRITICAL"
+
+
+def test_band_boundaries_come_from_config(spark):
+    from fraud_pipeline.config import (
+        RISK_ALERT_THRESHOLD,
+        RISK_CRITICAL_THRESHOLD,
+        RISK_MEDIUM_THRESHOLD,
+    )
+
+    rows = [
+        # A single foreign transaction: impossible travel only, 30 points -> MEDIUM, no alert.
+        ("travel", "c1", "u1", datetime(2026, 1, 1, 12, 0), 50.0, 28.61, 77.20, "POS"),
+        ("travel2", "c1", "u1", datetime(2026, 1, 1, 12, 30), 50.0, 40.71, -74.00, "POS"),
+    ]
+    df = spark.createDataFrame(
+        rows,
+        "transaction_id string, card_id string, customer_id string, event_time timestamp, "
+        "amount double, latitude double, longitude double, channel string",
+    )
+    out = {r.transaction_id: r for r in add_risk_score(build_features(df)).collect()}
+    assert out["travel2"].risk_score == 30
+    assert out["travel2"].risk_band == "MEDIUM"
+    assert out["travel2"].is_alert == 0
+    assert RISK_MEDIUM_THRESHOLD == 30
+    assert RISK_ALERT_THRESHOLD > RISK_MEDIUM_THRESHOLD
+    assert RISK_CRITICAL_THRESHOLD > RISK_ALERT_THRESHOLD

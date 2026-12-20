@@ -10,20 +10,21 @@ explained to an analyst. Each rule that fires adds its weight to the transaction
 | ---- | ------ | ---------- |
 | `rule_high_amount` | 25 | `amount >= 2500.0` (`HIGH_AMOUNT_THRESHOLD`) |
 | `rule_velocity` | 25 | more than 5 transactions (`VELOCITY_LIMIT`) on the card in the trailing hour |
-| `rule_amount_outlier` | 20 | `amount_zscore >= 3.0` versus the customer's own history |
+| `rule_amount_outlier` | 20 | `amount_zscore >= 3.0` (`AMOUNT_OUTLIER_ZSCORE`) versus the customer's own history |
 | `rule_impossible_travel` | 30 | `implied_speed_kmh > 900.0` (`MAX_PLAUSIBLE_SPEED_KMH`) between consecutive transactions |
-| `rule_night_ecom` | 10 | e-commerce transaction at night (`is_night = 1` and `channel = 'ECOM'`) |
+| `rule_night_ecom` | 10 | e-commerce transaction at night (`is_night = 1` and `channel = 'ECOM'`), where night is `NIGHT_START_HOUR` to `NIGHT_END_HOUR` |
 
-All thresholds live in `src/fraud_pipeline/config.py` so they can be reviewed and tuned in one place.
+Every threshold above, the risk bands below and the night window live in `src/fraud_pipeline/config.py`, so
+they can be reviewed and tuned in one place without touching the scoring code.
 
 ## Risk bands
 
 | Band | Score |
 | ---- | ----- |
 | LOW | 0-29 |
-| MEDIUM | 30-59 |
+| MEDIUM | 30-59 (`RISK_MEDIUM_THRESHOLD` and above) |
 | HIGH | 60-79 (`RISK_ALERT_THRESHOLD` and above) |
-| CRITICAL | 80-100 |
+| CRITICAL | 80-100 (`RISK_CRITICAL_THRESHOLD` and above) |
 
 A transaction becomes an alert (`is_alert = 1`) at a score of 60 or higher.
 

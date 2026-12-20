@@ -10,9 +10,12 @@ from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
 from .config import (
+    AMOUNT_OUTLIER_ZSCORE,
     HIGH_AMOUNT_THRESHOLD,
     MAX_PLAUSIBLE_SPEED_KMH,
     RISK_ALERT_THRESHOLD,
+    RISK_CRITICAL_THRESHOLD,
+    RISK_MEDIUM_THRESHOLD,
     VELOCITY_LIMIT,
 )
 
@@ -29,7 +32,7 @@ def apply_rules(df: DataFrame) -> DataFrame:
     return (
         df.withColumn("rule_high_amount", (F.col("amount") >= HIGH_AMOUNT_THRESHOLD).cast("int"))
         .withColumn("rule_velocity", (F.col("txn_count_window") > VELOCITY_LIMIT).cast("int"))
-        .withColumn("rule_amount_outlier", (F.col("amount_zscore") >= 3.0).cast("int"))
+        .withColumn("rule_amount_outlier", (F.col("amount_zscore") >= AMOUNT_OUTLIER_ZSCORE).cast("int"))
         .withColumn(
             "rule_impossible_travel",
             (F.col("implied_speed_kmh") > MAX_PLAUSIBLE_SPEED_KMH).cast("int"),
@@ -53,8 +56,8 @@ def add_risk_score(df: DataFrame) -> DataFrame:
     scored = scored.withColumn("risk_score", F.least(total, F.lit(100)))
     return scored.withColumn(
         "risk_band",
-        F.when(F.col("risk_score") >= 80, "CRITICAL")
+        F.when(F.col("risk_score") >= RISK_CRITICAL_THRESHOLD, "CRITICAL")
         .when(F.col("risk_score") >= RISK_ALERT_THRESHOLD, "HIGH")
-        .when(F.col("risk_score") >= 30, "MEDIUM")
+        .when(F.col("risk_score") >= RISK_MEDIUM_THRESHOLD, "MEDIUM")
         .otherwise("LOW"),
     ).withColumn("is_alert", (F.col("risk_score") >= RISK_ALERT_THRESHOLD).cast("int"))

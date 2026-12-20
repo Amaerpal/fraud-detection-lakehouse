@@ -43,3 +43,17 @@ def test_impossible_travel_speed(spark):
     out = {r.transaction_id: r.implied_speed_kmh for r in add_travel_speed(txns(spark, rows)).collect()}
     assert out["a"] == 0.0
     assert out["b"] > 900
+
+
+def test_night_flag_follows_the_configured_window(spark):
+    from fraud_pipeline.config import NIGHT_END_HOUR, NIGHT_START_HOUR
+    from fraud_pipeline.features import add_time_flags
+
+    hours = [NIGHT_START_HOUR - 1, NIGHT_START_HOUR, NIGHT_END_HOUR - 1, NIGHT_END_HOUR, 12]
+    rows = [(f"t{h}", datetime(2026, 1, 1, h % 24, 0), 10.0) for h in hours]
+    df = spark.createDataFrame(rows, "transaction_id string, event_time timestamp, amount double")
+    out = {r.transaction_id: r.is_night for r in add_time_flags(df).collect()}
+    assert out[f"t{NIGHT_START_HOUR}"] == 1
+    assert out[f"t{NIGHT_END_HOUR - 1}"] == 1
+    assert out[f"t{NIGHT_END_HOUR}"] == 0
+    assert out["t12"] == 0

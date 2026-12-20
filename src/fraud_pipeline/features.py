@@ -5,7 +5,7 @@ from __future__ import annotations
 from pyspark.sql import DataFrame, Window
 from pyspark.sql import functions as F
 
-from .config import VELOCITY_WINDOW_SECONDS
+from .config import NIGHT_END_HOUR, NIGHT_START_HOUR, VELOCITY_WINDOW_SECONDS
 
 EARTH_RADIUS_KM = 6371.0
 
@@ -51,7 +51,8 @@ def add_travel_speed(df: DataFrame) -> DataFrame:
 
 def add_time_flags(df: DataFrame) -> DataFrame:
     hour = F.hour("event_time")
-    return df.withColumn("txn_hour", hour).withColumn("is_night", ((hour >= 0) & (hour < 5)).cast("int"))
+    is_night = (hour >= NIGHT_START_HOUR) & (hour < NIGHT_END_HOUR)
+    return df.withColumn("txn_hour", hour).withColumn("is_night", is_night.cast("int"))
 
 
 def build_features(df: DataFrame) -> DataFrame:

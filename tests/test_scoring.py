@@ -96,3 +96,17 @@ def test_band_boundaries_come_from_config(spark):
     assert RISK_MEDIUM_THRESHOLD == 30
     assert RISK_ALERT_THRESHOLD > RISK_MEDIUM_THRESHOLD
     assert RISK_CRITICAL_THRESHOLD > RISK_ALERT_THRESHOLD
+
+
+def test_docs_list_every_rule_with_its_weight():
+    """The rules page is what reviewers read; keep it in step with the code."""
+    import re
+    from pathlib import Path
+
+    from fraud_pipeline.scoring import RULE_WEIGHTS
+
+    page = Path(__file__).resolve().parents[1] / "docs" / "rules.md"
+    documented = {
+        name: int(weight) for name, weight in re.findall(r"\| `(rule_[a-z_]+)` \| (\d+) \|", page.read_text())
+    }
+    assert documented == RULE_WEIGHTS

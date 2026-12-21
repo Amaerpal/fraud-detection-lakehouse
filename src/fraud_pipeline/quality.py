@@ -5,6 +5,8 @@ from __future__ import annotations
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
+from .config import MAX_NULL_RATE, QUARANTINE_RATIO_LIMIT
+
 
 class DataQualityError(RuntimeError):
     pass
@@ -24,7 +26,7 @@ def assert_unique(df: DataFrame, key: str) -> None:
         raise DataQualityError(f"{dupes} duplicate values found for key '{key}'")
 
 
-def assert_max_null_rate(df: DataFrame, columns, limit: float = 0.01) -> None:
+def assert_max_null_rate(df: DataFrame, columns, limit: float = MAX_NULL_RATE) -> None:
     for col, rate in null_rate(df, columns).items():
         if rate > limit:
             raise DataQualityError(f"Null rate {rate:.2%} on '{col}' exceeds {limit:.2%}")
@@ -43,7 +45,7 @@ def assert_min_rows(df: DataFrame, minimum: int, name: str = "input") -> int:
     return rows
 
 
-def assert_quarantine_ratio(total: int, quarantined: int, limit: float = 0.05) -> None:
+def assert_quarantine_ratio(total: int, quarantined: int, limit: float = QUARANTINE_RATIO_LIMIT) -> None:
     if total and quarantined / total > limit:
         raise DataQualityError(
             f"Quarantine ratio {quarantined / total:.2%} exceeds {limit:.2%}; check the upstream feed"

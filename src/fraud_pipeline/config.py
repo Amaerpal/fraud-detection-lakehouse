@@ -47,3 +47,7 @@ NIGHT_END_HOUR = 5
 RISK_ALERT_THRESHOLD = 60
 RISK_MEDIUM_THRESHOLD = 30
 RISK_CRITICAL_THRESHOLD = 80
+
+# Data quality limits used by the silver notebook and the local runner.
+QUARANTINE_RATIO_LIMIT = 0.05
+MAX_NULL_RATE = 0.01

@@ -39,3 +39,13 @@ def test_min_rows_fails_on_empty_feed(spark):
     assert_quarantine_ratio(0, 0)
     with pytest.raises(DataQualityError, match="0 rows"):
         assert_min_rows(empty, minimum=1, name="landing drop")
+
+
+def test_defaults_come_from_config():
+    from inspect import signature
+
+    from fraud_pipeline.config import MAX_NULL_RATE, QUARANTINE_RATIO_LIMIT
+    from fraud_pipeline.quality import assert_max_null_rate, assert_quarantine_ratio
+
+    assert signature(assert_max_null_rate).parameters["limit"].default == MAX_NULL_RATE
+    assert signature(assert_quarantine_ratio).parameters["limit"].default == QUARANTINE_RATIO_LIMIT

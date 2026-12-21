@@ -41,6 +41,7 @@ If none of those holds for a day you may need, leave `landingRetentionDays` at 0
 | Symptom | Likely cause | Action |
 | ------- | ------------ | ------ |
 | `DataQualityError` on quarantine ratio | Upstream format change | Inspect `transactions_quarantine`, fix the feed, replay |
+| `DataQualityError` on null rate | A column stopped being populated | Check the upstream export; the limit is `MAX_NULL_RATE` in `config.py` |
 | `DataQualityError` on duplicates | Key collision upstream | Check `_source_file` lineage in bronze |
 | `DataQualityError` on row count | The landing drop is empty or missing | Check the upstream export and the `run_date` widget; nothing was appended |
 | Power BI shows stale data | Job failed or warehouse stopped | Check the job run, then refresh the dataset |

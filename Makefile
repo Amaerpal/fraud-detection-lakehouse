@@ -1,10 +1,12 @@
-.PHONY: install test lint format data run-local compare wheel
+.PHONY: install test lint format ci data run-local compare wheel
 
 install:
 	pip install -e ".[dev]"
 
 test:
 	pytest -q
+
+ci: lint test
 
 lint:
 	ruff check src tests scripts notebooks

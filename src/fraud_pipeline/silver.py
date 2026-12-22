@@ -10,7 +10,10 @@ from .schemas import VALID_CHANNELS, VALID_CURRENCIES
 
 def cast_types(df: DataFrame) -> DataFrame:
     return (
-        df.withColumn("amount", F.col("amount").cast("double"))
+        # Keep the label as it arrived: the cast below turns an unparseable value into
+        # null, and validation needs to see the original to tell "no label" from "bad label".
+        df.withColumn("_label_raw", F.trim("is_fraud_label"))
+        .withColumn("amount", F.col("amount").cast("double"))
         .withColumn("latitude", F.col("latitude").cast("double"))
         .withColumn("longitude", F.col("longitude").cast("double"))
         .withColumn("event_time", F.to_timestamp("event_time"))
@@ -38,13 +41,20 @@ def validation_failure_reason() -> F.Column:
             F.col("longitude").isNotNull() & ~F.col("longitude").between(-180, 180),
             "longitude_out_of_range",
         )
+        # The label is optional (unsettled transactions have none), but a value that
+        # is present and not 0 or 1 would silently become null in the cast and quietly
+        # distort every precision and recall number built on it.
+        .when(
+            (F.col("_label_raw") != "") & ~F.col("_label_raw").isin("0", "1"),
+            "invalid_fraud_label",
+        )
     )
 
 
 def split_valid_invalid(df: DataFrame) -> tuple[DataFrame, DataFrame]:
     flagged = df.withColumn("_failure_reason", validation_failure_reason())
-    valid = flagged.filter(F.col("_failure_reason").isNull()).drop("_failure_reason")
-    invalid = flagged.filter(F.col("_failure_reason").isNotNull())
+    valid = flagged.filter(F.col("_failure_reason").isNull()).drop("_failure_reason", "_label_raw")
+    invalid = flagged.filter(F.col("_failure_reason").isNotNull()).drop("_label_raw")
     return valid, invalid
 
 

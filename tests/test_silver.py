@@ -9,8 +9,17 @@ def raw(spark, rows):
     return df.withColumn("_ingested_at", F.current_timestamp())
 
 
-def row(tid="t1", amount="10.5", currency="usd", channel="pos", ts="2026-01-01 10:00:00", lat="10", lon="20"):
-    return (tid, "card1", "cust1", "m1", "grocery", amount, currency, ts, channel, "us", lat, lon, "0")
+def row(
+    tid="t1",
+    amount="10.5",
+    currency="usd",
+    channel="pos",
+    ts="2026-01-01 10:00:00",
+    lat="10",
+    lon="20",
+    label="0",
+):
+    return (tid, "card1", "cust1", "m1", "grocery", amount, currency, ts, channel, "us", lat, lon, label)
 
 
 def test_valid_row_is_typed_and_normalised(spark):
@@ -37,3 +46,12 @@ def test_invalid_rows_are_quarantined_with_reason(spark):
 def test_duplicates_are_collapsed(spark):
     clean, _ = build_silver(raw(spark, [row("dup"), row("dup"), row("other")]))
     assert clean.count() == 2
+
+
+def test_unknown_label_is_quarantined(spark):
+    rows = [row("bad", label="true"), row("blank", label=""), row("one", label="1")]
+    clean, bad = build_silver(raw(spark, rows))
+    reasons = {r.transaction_id: r._failure_reason for r in bad.collect()}
+    assert reasons == {"bad": "invalid_fraud_label"}
+    labels = {r.transaction_id: r.is_fraud_label for r in clean.collect()}
+    assert labels == {"blank": None, "one": 1}

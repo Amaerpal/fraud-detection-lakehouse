@@ -55,7 +55,11 @@ wins per `transaction_id`. Behavioural features and scores are computed in the g
 
 Same columns as silver plus `_failure_reason`: `missing_transaction_id`, `missing_card_id`,
 `invalid_event_time`, `invalid_amount`, `unsupported_currency`, `unsupported_channel`,
-`latitude_out_of_range`, `longitude_out_of_range`.
+`latitude_out_of_range`, `longitude_out_of_range`, `invalid_fraud_label`.
+
+The first failing rule wins, so a row that breaks several shows the earliest reason in this order.
+`is_fraud_label` is optional - an unsettled transaction has no label - but a value that is present
+must be 0 or 1.
 
 ## gold.fact_transactions
 

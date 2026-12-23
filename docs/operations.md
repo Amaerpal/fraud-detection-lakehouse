@@ -36,6 +36,16 @@ Before you turn it on, confirm you have a restore path for a day that has aged o
 
 If none of those holds for a day you may need, leave `landingRetentionDays` at 0.
 
+## What the quarantine table holds
+
+`silver.transactions_quarantine` is rewritten on every silver run, so it holds the rejects of the
+most recent run only. That is deliberate - it answers "what is wrong with today's feed?" without an
+operator having to filter by date - but it means the history is not there. Look at it right after a
+failure, and record what you saw in the incident notes before replaying.
+
+The silver table itself is different: it is merged on `transaction_id`, so a replay corrects rows
+rather than duplicating them.
+
 ## Failure modes
 
 | Symptom | Likely cause | Action |

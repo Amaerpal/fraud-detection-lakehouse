@@ -53,7 +53,8 @@ wins per `transaction_id`. Behavioural features and scores are computed in the g
 
 ## silver.transactions_quarantine
 
-Same columns as silver plus `_failure_reason`: `missing_transaction_id`, `missing_card_id`,
+Rewritten on each silver run, so it describes the latest run only. Same columns as silver plus
+`_failure_reason`: `missing_transaction_id`, `missing_card_id`,
 `invalid_event_time`, `invalid_amount`, `unsupported_currency`, `unsupported_channel`,
 `latitude_out_of_range`, `longitude_out_of_range`, `invalid_fraud_label`.
 

@@ -59,8 +59,16 @@ def split_valid_invalid(df: DataFrame) -> tuple[DataFrame, DataFrame]:
 
 
 def deduplicate(df: DataFrame) -> DataFrame:
-    """Keep the most recently ingested record per transaction_id."""
-    w = Window.partitionBy("transaction_id").orderBy(F.col("_ingested_at").desc())
+    """Keep the most recently ingested record per transaction_id.
+
+    `_ingested_at` is the same timestamp for every row of one ingest, so rows that
+    arrived together need a second key. Falling back to `_source_file` makes the
+    winner the later file instead of whichever row Spark happened to read last.
+    """
+    order = [F.col("_ingested_at").desc()]
+    if "_source_file" in df.columns:
+        order.append(F.col("_source_file").desc_nulls_last())
+    w = Window.partitionBy("transaction_id").orderBy(*order)
     return df.withColumn("_rn", F.row_number().over(w)).filter("_rn = 1").drop("_rn")
 
 

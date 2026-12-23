@@ -55,3 +55,20 @@ def test_unknown_label_is_quarantined(spark):
     assert reasons == {"bad": "invalid_fraud_label"}
     labels = {r.transaction_id: r.is_fraud_label for r in clean.collect()}
     assert labels == {"blank": None, "one": 1}
+
+
+def test_duplicate_with_the_same_ingest_time_keeps_the_later_file(spark):
+    """One ingest stamps every row with the same time, so the file decides the winner."""
+    from datetime import datetime
+
+    ingested = datetime(2026, 12, 1, 0, 0)
+
+    def with_file(tid, amount, source_file):
+        df = raw(spark, [row(tid, amount=amount)])
+        return df.withColumn("_ingested_at", F.lit(ingested)).withColumn("_source_file", F.lit(source_file))
+
+    bronze = with_file("dup", "10.0", "/landing/transactions/2026-12-01/part-1.csv").unionByName(
+        with_file("dup", "99.0", "/landing/transactions/2026-12-01/part-2.csv")
+    )
+    clean, _ = build_silver(bronze)
+    assert [r.amount for r in clean.collect()] == [99.0]

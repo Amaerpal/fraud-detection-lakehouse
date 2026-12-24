@@ -5,6 +5,12 @@
 Bronze is append-only. To replay a day, re-run `01_bronze_ingest` with the `run_date` widget set, then
 silver and gold. Silver uses `MERGE`, so no duplicates appear. Gold is rebuilt in full.
 
+The scheduled job passes its own run date into that widget (`run_date: "{{start_date}}"` in
+`jobs/medallion_workflow.yml`), so a nightly run reads only that day's drop under
+`landing/transactions/<date>/`. A manual run does the same, and a backfill needs the widget set by hand.
+Leave the widget empty and the notebook reads every folder under `landing/` and appends all of it
+again, which is only ever what you want for a first load.
+
 Replaying from bronze is the normal path and needs no landing files: re-run `02_silver_transform` and
 `03_gold_build` and both layers rebuild from bronze. Replaying *ingestion* for a day is different - it
 reads that day's CSV drop from `landing/transactions/<date>/`, so it only works while those files still

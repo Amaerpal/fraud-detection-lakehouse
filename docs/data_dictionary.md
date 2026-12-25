@@ -132,3 +132,12 @@ One row per calendar day covering the data range.
 | confirmed_fraud_count | long | Transactions later confirmed as fraud |
 | confirmed_fraud_amount | double | Amount on confirmed fraud rows |
 | avg_risk_score | double | Average risk score |
+
+## Views
+
+| View | Grain | Use |
+| ---- | ----- | --- |
+| `gold.vw_alert_queue` | one row per alert | Analyst alert queue, highest risk first, with `reason_codes` |
+| `gold.vw_customer_risk` | one row per customer with alerts in the last 30 days of data | Customer risk page |
+| `gold.vw_rule_performance` | one row per year and month | Precision and recall of the rules against confirmed fraud |
+| `gold.vw_alert_reason_mix` | one row per day and rule that fired | Which rules drive alerts, and when one starts firing unusually often |

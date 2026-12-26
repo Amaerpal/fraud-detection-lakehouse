@@ -12,7 +12,8 @@ serves a star schema to Power BI. It follows the **medallion architecture** (bro
 > abroad - so the rules actually produce alerts on the sample data.
 
 To smoke-test the whole flow locally without Databricks, run `make run-local`: it generates
-sample data if needed and runs bronze to gold in memory with a local Spark session.
+sample data if needed and runs bronze to gold in memory with a local Spark session, applying the same
+row-count and quarantine limits the silver job uses.
 `make compare` trains the logistic baseline and prints its AUC and alert counts next to the rules'.
 
 ## Architecture

@@ -21,9 +21,10 @@ from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
 from fraud_pipeline.bronze import add_ingestion_metadata, read_raw_transactions
+from fraud_pipeline.config import QUARANTINE_RATIO_LIMIT
 from fraud_pipeline.features import build_features
 from fraud_pipeline.gold import build_daily_fraud_summary, build_fact_transactions
-from fraud_pipeline.quality import assert_quarantine_ratio
+from fraud_pipeline.quality import assert_min_rows, assert_quarantine_ratio
 from fraud_pipeline.scoring import add_risk_score
 from fraud_pipeline.silver import build_silver
 
@@ -57,11 +58,13 @@ def main() -> None:
     )
 
     bronze = add_ingestion_metadata(read_raw_transactions(spark, args.input))
+    assert_min_rows(bronze, minimum=1, name=f"landing files at {args.input}")
     silver, quarantine = build_silver(bronze)
 
     total = silver.count() + quarantine.count()
     bad = quarantine.count()
-    assert_quarantine_ratio(total, bad, limit=0.50)  # local smoke run is lenient
+    # Same limit the production silver job uses, so a bad generator run fails here too.
+    assert_quarantine_ratio(total, bad, limit=QUARANTINE_RATIO_LIMIT)
 
     scored = add_risk_score(build_features(silver))
     fact = build_fact_transactions(scored)

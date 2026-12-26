@@ -17,7 +17,7 @@ from fraud_pipeline import gold
 from fraud_pipeline.config import load_config
 from fraud_pipeline.features import build_features
 from fraud_pipeline.io import write_delta
-from fraud_pipeline.quality import assert_unique
+from fraud_pipeline.quality import assert_min_rows, assert_unique
 from fraud_pipeline.scoring import add_risk_score
 
 cfg = load_config()
@@ -26,6 +26,8 @@ silver = spark.read.format("delta").load(cfg.path("silver", "transactions"))
 # COMMAND ----------
 scored = add_risk_score(build_features(silver))
 fact = gold.build_fact_transactions(scored)
+# An empty silver table would otherwise write empty gold tables and report success.
+assert_min_rows(fact, minimum=1, name="gold fact_transactions")
 assert_unique(fact, "transaction_id")
 
 bounds = silver.agg(F.min("event_date").alias("lo"), F.max("event_date").alias("hi")).first()

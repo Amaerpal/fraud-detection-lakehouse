@@ -29,6 +29,10 @@
 rule score's AUC. It is a yardstick, not a production scorer: a model only replaces the rules once it
 beats them by enough to justify losing the per-alert explanation. `tests/test_ml.py` covers the fit.
 
+`make compare` runs the comparison on generated data. A model at a fixed 0.5 cutoff raises far more
+alerts than the rules do, so the script also reports the model at the rules' alert budget: same number
+of alerts, precision and recall side by side. That row is the one to quote.
+
 ## Security
 
 - Storage has public blob access disabled and TLS 1.2 minimum.

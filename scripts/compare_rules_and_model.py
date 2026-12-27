@@ -17,6 +17,7 @@ import os
 import subprocess
 import sys
 
+from pyspark.ml.functions import vector_to_array
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
@@ -48,10 +49,30 @@ def alert_stats(df, flag: str) -> tuple[int, int, int]:
     return int(row["alerts"] or 0), int(row["hits"] or 0), int(row["fraud_total"] or 0)
 
 
+def probability_threshold_for(df, target_alerts: int, column: str = "fraud_prob") -> float:
+    """Probability cutoff that raises about as many alerts as the rules do.
+
+    Comparing a model at 0.5 against rules tuned to raise a handful of alerts is not
+    a fair fight: the model alerts far more often and its precision looks worse for
+    it. This puts both scorers on the same alert budget.
+    """
+    total = df.count()
+    if not total or target_alerts <= 0:
+        return 0.5
+    share = min(max(target_alerts / total, 0.0), 1.0)
+    return float(df.stat.approxQuantile(column, [1 - share], 0.001)[0])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", default="data/sample", help="Directory with transactions.csv")
     parser.add_argument("--rows", type=int, default=20000, help="Rows to generate if data is missing")
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=0.5,
+        help="Probability cutoff for the model row (default 0.5)",
+    )
     args = parser.parse_args()
 
     ensure_data(args.input, args.rows)
@@ -69,7 +90,10 @@ def main() -> None:
     silver, _ = build_silver(bronze)
     scored = add_risk_score(build_features(silver)).cache()
 
-    predictions = train_baseline(scored).transform(scored)
+    predictions = (
+        train_baseline(scored).transform(scored).withColumn("fraud_prob", vector_to_array("probability")[1])
+    )
+    predictions = predictions.withColumn("prediction", (F.col("fraud_prob") >= args.threshold).cast("int"))
     aucs = compare_with_rules(predictions)
 
     print(f"rows scored: {scored.count()}")
@@ -79,14 +103,25 @@ def main() -> None:
     rule_alerts, rule_hits, fraud_total = alert_stats(scored, "is_alert")
     model_alerts, model_hits, _ = alert_stats(predictions, "prediction")
 
+    budget = probability_threshold_for(predictions, rule_alerts)
+    at_budget = predictions.withColumn("prediction", (F.col("fraud_prob") >= budget).cast("int"))
+    budget_alerts, budget_hits, _ = alert_stats(at_budget, "prediction")
+
     print()
-    print(f"{'scorer':<8}{'alerts':>8}{'hits':>7}{'precision':>11}{'recall':>9}")
-    for name, alerts, hits in (("rules", rule_alerts, rule_hits), ("model", model_alerts, model_hits)):
+    print(f"{'scorer':<22}{'alerts':>8}{'hits':>7}{'precision':>11}{'recall':>9}")
+    rows = [
+        (f"rules >= {RISK_ALERT_THRESHOLD}", rule_alerts, rule_hits),
+        (f"model >= {args.threshold:g}", model_alerts, model_hits),
+        (f"model >= {budget:.4f} (rules budget)", budget_alerts, budget_hits),
+    ]
+    for name, alerts, hits in rows:
         precision = hits / alerts if alerts else 0.0
         recall = hits / fraud_total if fraud_total else 0.0
-        print(f"{name:<8}{alerts:>8}{hits:>7}{precision:>11.2%}{recall:>9.2%}")
+        print(f"{name:<22}{alerts:>8}{hits:>7}{precision:>11.2%}{recall:>9.2%}")
     print()
-    print(f"rules alert at score >= {RISK_ALERT_THRESHOLD}; model at probability >= 0.5")
+    print("The budget row is the fair comparison: the model raises about as many alerts as the")
+    print("rules, so precision and recall can be read side by side. The cutoff is a quantile, so")
+    print("the alert count lands near the rules' count rather than exactly on it.")
 
     spark.stop()
 

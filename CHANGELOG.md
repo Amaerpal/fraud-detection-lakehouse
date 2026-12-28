@@ -39,7 +39,7 @@
 - Cover the Delta io helpers (write, append, partitioning, merge, idempotent re-run), the bronze
   reader and its drift check, the gold fact and dimensions, the gold views, the daily summary, the
   risk score cap and band boundaries, the generator's schema and value ranges, the ML baseline, and
-  the bundle settings. 49 tests.
+  the bundle settings. 57 tests.
 - A test checks `docs/rules.md` against `RULE_WEIGHTS`, so the page cannot fall behind the code.
 - Configure the test Spark session with Delta so the merge behaviour is tested for real.
 

@@ -60,6 +60,7 @@ rather than duplicating them.
 | `DataQualityError` on null rate | A column stopped being populated | Check the upstream export; the limit is `MAX_NULL_RATE` in `config.py` |
 | `DataQualityError` on duplicates | Key collision upstream | Check `_source_file` lineage in bronze |
 | `DataQualityError` on row count | The landing drop is empty or missing | Check the upstream export and the `run_date` widget; nothing was appended |
+| `WARNING: landing files carry columns bronze does not store` | Upstream added a field | The column was dropped; add it to `RAW_TRANSACTION_SCHEMA` and to the silver cast if it matters |
 | Power BI shows stale data | Job failed or warehouse stopped | Check the job run, then refresh the dataset |
 
 ## Monitoring

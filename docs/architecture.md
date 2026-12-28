@@ -4,7 +4,9 @@
 
 1. **Landing.** The payment gateway drops daily CSV files into `landing/transactions/<date>/` on ADLS Gen2.
 2. **Bronze.** `01_bronze_ingest` reads the files with an explicit all-string schema and appends them to
-   a Delta table with lineage columns. Bronze is the replayable source of truth.
+   a Delta table with lineage columns. Bronze is the replayable source of truth. The header is checked
+   against that schema first, and any column bronze has no home for is reported, because an explicit
+   schema would otherwise drop it without a word.
 3. **Silver.** `02_silver_transform` casts types, normalises casing, applies validation rules and removes
    duplicates. Failing rows are written to `transactions_quarantine` with `_failure_reason`.
    Loads use `MERGE` on `transaction_id`, so re-running a day is safe.

@@ -43,6 +43,18 @@ def train_baseline(scored: DataFrame, max_iter: int = 50, reg_param: float = 0.1
     return build_baseline_pipeline(max_iter=max_iter, reg_param=reg_param).fit(scored)
 
 
+def train_test_split(
+    scored: DataFrame, test_fraction: float = 0.3, seed: int = 42
+) -> tuple[DataFrame, DataFrame]:
+    """Split labelled rows so the model is scored on rows it was not fitted on.
+
+    Training and scoring on the same rows flatters any model, and this baseline is
+    meant to be the honest number a future model has to beat.
+    """
+    train, test = scored.randomSplit([1 - test_fraction, test_fraction], seed=seed)
+    return train, test
+
+
 def area_under_roc(predictions: DataFrame) -> float:
     evaluator = BinaryClassificationEvaluator(
         labelCol=LABEL_COLUMN,

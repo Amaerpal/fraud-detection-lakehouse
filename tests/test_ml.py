@@ -1,6 +1,12 @@
 from pyspark.sql import functions as F
 
-from fraud_pipeline.ml import FEATURE_COLUMNS, area_under_roc, compare_with_rules, train_baseline
+from fraud_pipeline.ml import (
+    FEATURE_COLUMNS,
+    area_under_roc,
+    compare_with_rules,
+    train_baseline,
+    train_test_split,
+)
 
 
 def scored_rows(spark):
@@ -34,3 +40,13 @@ def test_comparison_reports_both_scores(spark):
 
 def test_feature_columns_exist_on_scored_rows(spark):
     assert set(FEATURE_COLUMNS) <= set(scored_rows(spark).columns)
+
+
+def test_split_holds_rows_back(spark):
+    df = scored_rows(spark)
+    train, test = train_test_split(df, test_fraction=0.25, seed=1)
+    assert train.count() + test.count() == df.count()
+    assert test.count() > 0 and train.count() > 0
+    held_out = {r.transaction_id for r in test.collect()}
+    fitted_on = {r.transaction_id for r in train.collect()}
+    assert held_out.isdisjoint(fitted_on)

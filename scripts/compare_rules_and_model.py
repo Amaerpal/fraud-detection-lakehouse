@@ -1,7 +1,8 @@
 """Compare the rule engine with the logistic baseline on the same labelled rows.
 
 The rule score is the production scorer. This script answers one question: does a
-learned model on the same features rank fraud better than the rules do? It prints
+learned model on the same features rank fraud better than the rules do? The model is
+fitted on part of the data and scored on the rest, so the comparison is out of sample. It prints
 the AUC of each and how many alerts each raises, so a future model has a number to
 beat and the rules have a number to defend.
 
@@ -24,7 +25,7 @@ from pyspark.sql import functions as F
 from fraud_pipeline.bronze import add_ingestion_metadata, read_raw_transactions
 from fraud_pipeline.config import RISK_ALERT_THRESHOLD
 from fraud_pipeline.features import build_features
-from fraud_pipeline.ml import compare_with_rules, train_baseline
+from fraud_pipeline.ml import compare_with_rules, train_baseline, train_test_split
 from fraud_pipeline.scoring import add_risk_score
 from fraud_pipeline.silver import build_silver
 
@@ -90,17 +91,19 @@ def main() -> None:
     silver, _ = build_silver(bronze)
     scored = add_risk_score(build_features(silver)).cache()
 
+    train, test = train_test_split(scored)
     predictions = (
-        train_baseline(scored).transform(scored).withColumn("fraud_prob", vector_to_array("probability")[1])
+        train_baseline(train).transform(test).withColumn("fraud_prob", vector_to_array("probability")[1])
     )
     predictions = predictions.withColumn("prediction", (F.col("fraud_prob") >= args.threshold).cast("int"))
     aucs = compare_with_rules(predictions)
 
-    print(f"rows scored: {scored.count()}")
+    print(f"rows: {train.count()} train / {test.count()} test")
     print(f"model AUC:   {aucs['model_auc']:.4f}")
     print(f"rules AUC:   {aucs['rules_auc']:.4f}")
 
-    rule_alerts, rule_hits, fraud_total = alert_stats(scored, "is_alert")
+    # The rules are scored on the same held-out rows as the model.
+    rule_alerts, rule_hits, fraud_total = alert_stats(test, "is_alert")
     model_alerts, model_hits, _ = alert_stats(predictions, "prediction")
 
     budget = probability_threshold_for(predictions, rule_alerts)

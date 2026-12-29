@@ -10,7 +10,8 @@
   `first`, so rebuilding gold no longer moves rows on the Power BI report.
 - Add a logistic regression baseline (`fraud_pipeline/ml.py`) and `make compare`, which reports the
   model's AUC and alert counts next to the rule engine's on the same labelled rows, including a row
-  at the rules' alert budget so precision and recall can be compared like for like.
+  at the rules' alert budget so precision and recall can be compared like for like. The model is
+  fitted on 70% of the rows and scored on the rest, so the comparison is out of sample.
 - New `vw_alert_reason_mix` view: which rules fire on each day's alerts.
 - Show the top reason codes in the local smoke run.
 

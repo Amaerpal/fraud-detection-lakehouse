@@ -49,3 +49,18 @@ def test_defaults_come_from_config():
 
     assert signature(assert_max_null_rate).parameters["limit"].default == MAX_NULL_RATE
     assert signature(assert_quarantine_ratio).parameters["limit"].default == QUARANTINE_RATIO_LIMIT
+
+
+def test_null_rate_counts_in_one_pass(spark):
+    from fraud_pipeline.quality import null_rate
+
+    df = spark.createDataFrame([(1, "a"), (2, None), (3, None), (4, "b")], "id int, v string")
+    rates = null_rate(df, ["v"])
+    assert rates == {"v": 0.5}
+
+
+def test_null_rate_on_an_empty_table(spark):
+    from fraud_pipeline.quality import null_rate
+
+    empty = spark.createDataFrame([], "id int, v string")
+    assert null_rate(empty, ["v"]) == {"v": 0.0}

@@ -13,10 +13,18 @@ class DataQualityError(RuntimeError):
 
 
 def null_rate(df: DataFrame, columns) -> dict[str, float]:
-    total = df.count()
-    if total == 0:
+    """Share of nulls per column, in one pass over the data.
+
+    The count and the per-column sums go in the same aggregation: a separate
+    `df.count()` would scan the whole table a second time on every silver run.
+    """
+    columns = list(columns)
+    totals = [F.count(F.lit(1)).alias("_total")]
+    totals += [F.sum(F.col(c).isNull().cast("int")).alias(c) for c in columns]
+    row = df.agg(*totals).first()
+    total = row["_total"]
+    if not total:
         return {c: 0.0 for c in columns}
-    row = df.select([F.sum(F.col(c).isNull().cast("int")).alias(c) for c in columns]).first()
     return {c: (row[c] or 0) / total for c in columns}
 
 

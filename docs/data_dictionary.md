@@ -3,8 +3,9 @@
 ## bronze.transactions
 
 Raw CSV drops exactly as the payment gateway sent them. Every column arrives as text and is
-never type-inferred here, so a format change upstream shows up as a quarantine row in silver
-rather than a silent cast.
+never type-inferred here, so a bad value shows up as a quarantine row in silver rather than a silent
+cast. A column the schema does not know about would be dropped, so the ingest notebook reads the
+header first and reports any such column.
 
 | Column | Type | Description |
 | ------ | ---- | ----------- |
@@ -20,15 +21,16 @@ rather than a silent cast.
 | country | string | ISO country, upper-cased in silver |
 | latitude | string | Merchant latitude |
 | longitude | string | Merchant longitude |
-| is_fraud_label | string | Investigation outcome, `1` for confirmed fraud |
+| is_fraud_label | string | Investigation outcome, `1` for confirmed fraud, `0` for cleared, empty until settled |
 | _ingested_at | timestamp | When the row was landed |
 | _source_system | string | Upstream system, defaults to `payment_gateway` |
 | _source_file | string | Landing file the row came from, for lineage |
 
 ## silver.transactions
 
-Bronze rows that passed validation, typed and de-duplicated. The most recently ingested record
-wins per `transaction_id`. Behavioural features and scores are computed in the gold build, not here.
+Bronze rows that passed validation, typed and de-duplicated. The most recently ingested record wins
+per `transaction_id`, and rows that arrived in the same ingest are settled by the later source file.
+Behavioural features and scores are computed in the gold build, not here.
 
 | Column | Type | Description |
 | ------ | ---- | ----------- |
@@ -44,7 +46,7 @@ wins per `transaction_id`. Behavioural features and scores are computed in the g
 | country | string | ISO country |
 | latitude | double | Merchant latitude |
 | longitude | double | Merchant longitude |
-| is_fraud_label | int | Investigation outcome, `1` for confirmed fraud |
+| is_fraud_label | int | `1` for confirmed fraud, `0` for cleared, null while unsettled; any other value is quarantined |
 | _ingested_at | timestamp | Ingest time, used to pick the newest duplicate |
 | _source_system | string | Upstream system |
 | _source_file | string | Landing file the row came from |

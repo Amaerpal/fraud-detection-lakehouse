@@ -119,20 +119,26 @@ def generate(rows, seed=42):
 
 
 def main():
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--rows", type=int, default=50000)
     p.add_argument("--out", default="data/sample")
+    p.add_argument(
+        "--seed",
+        type=int,
+        default=42,
+        help="Random seed. The same seed always produces the same file (default 42)",
+    )
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
     path = os.path.join(a.out, "transactions.csv")
     with open(path, "w", newline="") as f:
         w = None
-        for row in generate(a.rows):
+        for row in generate(a.rows, seed=a.seed):
             if w is None:
                 w = csv.DictWriter(f, fieldnames=list(row))
                 w.writeheader()
             w.writerow(row)
-    print(f"wrote {a.rows} rows to {path}")
+    print(f"wrote {a.rows} rows to {path} (seed {a.seed})")
 
 
 if __name__ == "__main__":

@@ -40,3 +40,22 @@ def test_generator_injects_some_fraud():
 @pytest.mark.parametrize("rows", [1, 200])
 def test_row_count_is_honoured(rows):
     assert len(list(gen.generate(rows, seed=1))) == rows
+
+
+def test_cli_seed_changes_the_data(tmp_path):
+    import subprocess
+
+    from fraud_pipeline.schemas import RAW_TRANSACTION_SCHEMA
+
+    script = str(Path(__file__).resolve().parents[1] / "data" / "generate_sample_data.py")
+    first, second = tmp_path / "a", tmp_path / "b"
+    for out, seed in ((first, "1"), (second, "2")):
+        subprocess.run(
+            [sys.executable, script, "--rows", "20", "--out", str(out), "--seed", seed],
+            check=True,
+            capture_output=True,
+        )
+    assert (first / "transactions.csv").read_text() != (second / "transactions.csv").read_text()
+    assert (first / "transactions.csv").read_text().splitlines()[0].split(",") == [
+        field.name for field in RAW_TRANSACTION_SCHEMA.fields
+    ]

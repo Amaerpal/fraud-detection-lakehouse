@@ -95,6 +95,19 @@ make test
 - Partitioned gold fact table with `OPTIMIZE ... ZORDER` maintenance
 - CI runs lint and tests on every push
 
+## What this does not verify
+
+Honest limits, so nothing here is read as more than it is:
+
+- Nothing has been deployed to Azure. The Bicep template compiles in CI, but no subscription has run it.
+- The notebooks run on Databricks, and CI does not execute them. Their logic lives in the Python package,
+  which is tested; the notebook cells that call it are reviewed by hand.
+- The gold views are tested against a local Spark session, not a Databricks SQL warehouse. Dialect
+  differences would not be caught here.
+- The Power BI model and DAX measures are written down, not built into a published report.
+- The ML baseline is a yardstick on synthetic data. It is not a production model and has not been
+  validated on real transaction data.
+
 ## Roadmap
 
 - Auto Loader streaming ingestion from Event Hubs

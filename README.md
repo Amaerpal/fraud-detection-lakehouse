@@ -76,6 +76,21 @@ make data      # writes data/sample/transactions.csv
 make test
 ```
 
+## What it produces
+
+`make run-local` on the default 5,000 generated rows (seed 42) reports:
+
+```
+Read 5000 rows: 5000 valid, 0 quarantined
+19 alerts (score >= 60)
+risk bands: CRITICAL 18, HIGH 1, MEDIUM 114, LOW 4867
+rules fired: rule_night_ecom 449, rule_amount_outlier 287, rule_high_amount 52,
+             rule_velocity 48, rule_impossible_travel 16
+```
+
+The alert count is deliberately small. The rules are tuned to be precise rather than to catch
+everything, and `make compare` puts numbers on what that costs.
+
 ## Deploy to Azure
 
 1. `az deployment group create -g <rg> -f infra/main.bicep -p env=dev` (add

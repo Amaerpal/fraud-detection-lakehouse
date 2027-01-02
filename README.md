@@ -28,7 +28,9 @@ row-count and quarantine limits the silver job uses.
                                            quarantine      aggregates     Databricks SQL
 ```
 
-Details and design decisions are in [docs/architecture.md](docs/architecture.md), and the scoring rules are documented in [docs/rules.md](docs/rules.md).
+Details and design decisions are in [docs/architecture.md](docs/architecture.md), the scoring rules are
+documented in [docs/rules.md](docs/rules.md), and [docs/extending.md](docs/extending.md) walks through
+adding a rule, a column or a view.
 
 | Layer  | Tables | Purpose |
 | ------ | ------ | ------- |
